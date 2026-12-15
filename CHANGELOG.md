@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/NorwegianVeterinaryInstitute/cgmlst_filtering_and_clustering/compare/v1.0.6...v1.1.0) (2026-12-15)
+
+
+### Features
+
+* Hash distances and additional outputs ([#27](https://github.com/NorwegianVeterinaryInstitute/cgmlst_filtering_and_clustering/issues/27)) ([7e23f3e](https://github.com/NorwegianVeterinaryInstitute/cgmlst_filtering_and_clustering/commit/7e23f3eb2aade6576be4928f397a5e0f6799e11c))
+
 ## [1.0.6](https://github.com/NorwegianVeterinaryInstitute/cgmlst_filtering_and_clustering/compare/v1.0.5...v1.0.6) (2026-11-05)
 
 
