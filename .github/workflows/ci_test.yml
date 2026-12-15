@@ -27,4 +27,4 @@ jobs:
             any::ape
 
       - name: Run R script
-        run: Rscript --vanilla filter_and_cluster.R --input test-data/results_alleles.tsv --clustering-method "nj" --max-missing 100
+        run: Rscript --vanilla filter_and_cluster.R --hashed-input test-data/hashed_data.tabular --results-input test-data/cgmlst_profiles.tabular --clustering-method "nj" --max-missing 100

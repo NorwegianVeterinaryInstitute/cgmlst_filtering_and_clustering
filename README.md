@@ -19,7 +19,14 @@ The clustering can be performed using either:
 
 ## Input
 
-The input file should be a tab-delimited ChewBBACA allele call result file.
+Two tab-delimited ChewBBACA allele call result files are required:
+
+- `--hashed-input`: the hashed allele calls (invalid calls marked `-`), used for missing alleles, Hamming distances and clustering.
+- `--results-input`: the regular allele calls (`results_alleles.tsv`), used to count `INF-` calls per isolate.
+
+Isolates are matched between the two files on `FILE`.
+
+Besides the dissimilarity matrix, Hamming distances and tree, the script writes `--isolate-summary` (default `isolate_summary.tsv`) and `--removed-assemblies` (default `removed_assemblies.tsv`).
 
 The file is expected to contain a column named:
 
