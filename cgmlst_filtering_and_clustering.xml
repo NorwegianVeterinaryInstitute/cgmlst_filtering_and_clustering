@@ -14,15 +14,19 @@
     <version_command>echo @TOOL_VERSION@</version_command>
     <command detect_errors="aggressive"><![CDATA[
         Rscript '$__tool_directory__/filter_and_cluster.R'
-            --input '$input'
+            --hashed-input '$hashed_input'
+            --results-input '$results_input'
             --max-missing '$max_missing'
             --clustering-method '$clustering_method'
             --dissimilarity-matrix '$dissimilarity_matrix'
             --hamming-distances '$hamming_distances'
             --tree '$tree'
+            --isolate-summary '$isolate_summary'
+            --removed-assemblies '$removed_assemblies'
     ]]></command>
     <inputs>
-        <param name="input" type="data" format="tabular,tsv" label="ChewBBACA allele call results file" help="Input allele profile matrix, for example the ChewBBACA results_alleles.tsv file."/>
+        <param name="hashed_input" type="data" format="tabular,tsv" label="ChewBBACA hashed allele call results file" help="Hashed allele profile matrix. Invalid calls are marked with '-'. Used for missing alleles, Hamming distances and clustering."/>
+        <param name="results_input" type="data" format="tabular,tsv" label="ChewBBACA allele call results file" help="Regular allele profile matrix, for example the ChewBBACA results_alleles.tsv file. Used to count INF-calls per isolate."/>
         <param argument="--max-missing" type="integer" value="100" min="0" label="Maximum number of missing alleles" help="Samples with more than this number of missing alleles will be removed before clustering."/>
         <param argument="--clustering-method" type="select" label="Clustering method" help="Choose the method used to generate the Newick tree.">
             <option value="single" selected="true">Single linkage</option>
@@ -33,28 +37,73 @@
         <data name="dissimilarity_matrix" format="tabular" label="${tool.name} on ${on_string}: dissimilarity matrix"/>
         <data name="hamming_distances" format="tabular" label="${tool.name} on ${on_string}: Hamming distances"/>
         <data name="tree" format="newick" label="${tool.name} on ${on_string}: cgMLST tree"/>
+        <data name="isolate_summary" format="tabular" label="${tool.name} on ${on_string}: isolate summary"/>
+        <data name="removed_assemblies" format="tabular" label="${tool.name} on ${on_string}: removed assemblies"/>
     </outputs>
     <tests>
-        <test expect_num_outputs="3">
-            <param name="input" value="results_alleles.tsv" ftype="tabular"/>
+        <test expect_num_outputs="5">
+            <param name="hashed_input" value="hashed_data.tabular" ftype="tabular"/>
+            <param name="results_input" value="cgmlst_profiles.tabular" ftype="tabular"/>
             <param name="max_missing" value="38"/>
             <param name="clustering_method" value="single"/>
-            <output name="dissimilarity_matrix" file="dissimilarity_matrix.tsv" ftype="tabular"/>
-            <output name="hamming_distances" file="hamming_distances.tsv" ftype="tabular"/>
-            <output name="tree" file="cgMLST_tree.nwk" ftype="newick"/>
+            <output name="dissimilarity_matrix">
+                <assert_contents>
+                    <has_text text="FILE"/>
+                </assert_contents>
+            </output>
+            <output name="hamming_distances">
+                <assert_contents>
+                    <has_text text="loci_with_allele_in_either_isolate"/>
+                    <has_text text="loci_missing_in_either_isolate"/>
+                </assert_contents>
+            </output>
+            <output name="tree" ftype="newick">
+                <assert_contents>
+                    <has_text text="72026"/>
+                </assert_contents>
+            </output>
+            <output name="isolate_summary">
+                <assert_contents>
+                    <has_text text="inf_calls"/>
+                </assert_contents>
+            </output>
+            <output name="removed_assemblies">
+                <assert_contents>
+                    <has_text text="missing_alleles"/>
+                </assert_contents>
+            </output>
         </test>
-        <test expect_num_outputs="3">
-            <param name="input" value="results_alleles.tsv" ftype="tabular"/>
-            <param name="max_missing" value="38"/>
+        <test expect_num_outputs="5">
+            <param name="hashed_input" value="hashed_data.tabular" ftype="tabular"/>
+            <param name="results_input" value="cgmlst_profiles.tabular" ftype="tabular"/>
+            <param name="max_missing" value="19"/>
             <param name="clustering_method" value="nj"/>
-            <output name="dissimilarity_matrix" file="dissimilarity_matrix.tsv" ftype="tabular"/>
+            <output name="dissimilarity_matrix">
+                <assert_contents>
+                    <has_text text="FILE"/>
+                </assert_contents>
+            </output>
             <output name="hamming_distances">
                 <assert_contents>
                     <has_text text="isolate1"/>
                     <has_text text="hamming"/>
                 </assert_contents>
             </output>
-            <output name="tree" file="cgMLST_tree_nj.nwk" ftype="newick"/>
+            <output name="tree" ftype="newick">
+                <assert_contents>
+                    <has_text text="72026"/>
+                </assert_contents>
+            </output>
+            <output name="isolate_summary">
+                <assert_contents>
+                    <has_text text="19050276_3_Stre"/>
+                </assert_contents>
+            </output>
+            <output name="removed_assemblies">
+                <assert_contents>
+                    <has_text text="19050276_3_Stre"/>
+                </assert_contents>
+            </output>
         </test>
     </tests>
     <help format="markdown"><![CDATA[
@@ -69,14 +118,14 @@ calculates pairwise allele differences, and generates a clustering tree.
 
 **Input**
 
-The input should be a ChewBBACA allele profile matrix, for example:
+Two ChewBBACA allele profile matrices are required (rows are samples, columns
+are loci, first column ``FILE``):
 
-``results_alleles.tsv``
-
-Rows represent samples and columns represent cgMLST loci or allele calls.
-
-ChewBBACA-specific codes (LNF, NIPH, NIPHEM, ASM, ALM, PLOT5, PLOT3, PAMA,
-PLNF, LOTSC) and the ``INF-`` prefix are automatically handled as missing data.
+- **Hashed allele calls**: invalid calls are marked with ``-`` and treated as
+  missing. Used for missing-allele filtering, Hamming distances and clustering.
+- **Regular allele calls** (``results_alleles.tsv``): used to count the number
+  of ``INF-`` calls per isolate. Isolates are matched on the ``FILE`` column;
+  isolates not found get ``NA`` for the INF-call count.
 
 -----
 
@@ -94,7 +143,12 @@ PLNF, LOTSC) and the ``INF-`` prefix are automatically handled as missing data.
 
 - **Dissimilarity matrix**: pairwise Gower dissimilarity values between samples
 - **Hamming distance table**: pairwise Hamming distances with per-pair statistics
-  (compared alleles, typed alleles, missing alleles)
+  (compared alleles, loci with allele in either isolate, loci missing in either
+  isolate)
+- **Isolate summary**: per-isolate total loci, missing alleles, INF-calls and
+  kept/removed status
+- **Removed assemblies**: isolates removed by the missing-allele threshold, with
+  their missing-allele and INF-call counts
 - **cgMLST tree**: Newick tree file
     ]]></help>
     <expand macro="citations"/>
